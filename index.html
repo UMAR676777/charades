@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎭 Charades — Tilt & Timer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: linear-gradient(160deg, #1e1b2e 0%, #2a1f3a 100%);
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            color: #f2e3d0;
+            padding: 0.6rem;
+            padding-top: max(0.6rem, env(safe-area-inset-top));
+            padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+            touch-action: manipulation;
+        }
+
+        /* ---------- TOP BAR ---------- */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .score-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #0f0c17cc;
+            border-radius: 100px;
+            padding: 0.35rem 0.9rem;
+            border: 1px solid #937b5f33;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .score-pill .badge {
+            background: #d9b382;
+            color: #1e1b2e;
+            padding: 0.15rem 0.65rem;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            min-width: 2rem;
+            text-align: center;
+        }
+
+        .score-pill .badge.skip-badge {
+            background: #c99b6e;
+        }
+
+        /* ---------- TIMER ---------- */
+        .timer-box {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #0f0c17cc;
+            border-radius: 100px;
+            padding: 0.35rem 0.6rem;
+            border: 1px solid #937b5f33;
+        }
+
+        .timer-display {
+            font-size: 1.3rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            min-width: 4.2rem;
+            text-align: center;
+            color: #f7e9d7;
+            letter-spacing: 1px;
+        }
+
+        .timer-display.warning {
+            color: #ff8a7a;
+            animation: pulse 1s infinite;
+        }
+
+        .timer-display.danger {
+            color: #ff4d4d;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.65; transform: scale(1.06); }
+        }
+
+        .timer-btn {
+            border: none;
+            background: #3c2e4b;
+            color: #f2e3d0;
+            width: 2.4rem;
+            height: 2.4rem;
+            border-radius: 50%;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+
+        .timer-btn:active {
+            transform: scale(0.88);
+        }
+
+        .timer-btn.settings {
+            background: #4c3f5e;
+        }
+
+        .timer-btn.stop {
+            background: #8c3d3d;
+        }
+
+        /* ---------- TIMER SETTINGS PANEL ---------- */
+        .timer-panel {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .timer-panel.open {
+            display: flex;
+        }
+
+        .timer-panel-card {
+            background: #2a1f3a;
+            border-radius: 2rem;
+            padding: 1.6rem 1.4rem;
+            width: 100%;
+            max-width: 340px;
+            border: 1px solid #ffffff1a;
+            box-shadow: 0 25px 50px -12px black;
+        }
+
+        .timer-panel-card h2 {
+            text-align: center;
+            font-size: 1.35rem;
+            margin-bottom: 1.2rem;
+            color: #f7e9d7;
+        }
+
+        .time-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .time-option {
+            border: 2px solid #ffffff1a;
+            background: #1e1729;
+            color: #d9c5b0;
+            border-radius: 1rem;
+            padding: 0.9rem 0.3rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .time-option.selected {
+            background: #b58b5b;
+            color: #1e1b2e;
+            border-color: #e9cba7;
+            transform: scale(0.97);
+        }
+
+        .time-option:active {
+            transform: scale(0.93);
+        }
+
+        .custom-time-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .custom-time-row label {
+            font-size: 0.9rem;
+            color: #b9a68c;
+        }
+
+        .custom-time-row input {
+            width: 5rem;
+            background: #1e1729;
+            border: 2px solid #ffffff1a;
+            color: #f2e3d0;
+            border-radius: 0.8rem;
+            padding: 0.55rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-align: center;
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        .custom-time-row input::-webkit-outer-spin-button,
+        .custom-time-row input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .custom-time-row input:focus {
+            outline: none;
+            border-color: #b58b5b;
+        }
+
+        .panel-confirm-btn {
+            width: 100%;
+            border: none;
+            background: #b58b5b;
+            color: #1e1b2e;
+            font-weight: 800;
+            font-size: 1.1rem;
+            padding: 1rem;
+            border-radius: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #6e5337;
+            transition: transform 0.1s;
+        }
+
+        .panel-confirm-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #6e5337;
+        }
+
+        /* ---------- MAIN WORD CARD ---------- */
+        .card-area {
+            flex: 1;
+            background: #221c2cee;
+            border-radius: 2rem;
+            padding: 1rem;
+            border: 2px solid #ffffff0c;
+            box-shadow: 0 15px 25px -5px #00000080, inset 0 0 25px #00000040;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.25s, transform 0.25s, opacity 0.25s;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card-area.tilt-correct {
+            background: #2f5e48ee !important;
+            transform: scale(0.97);
+        }
+
+        .card-area.tilt-skip {
+            background: #5e4a2fee !important;
+            transform: scale(0.97);
+        }
+
+        .word-display {
+            font-size: clamp(2rem, 11vw, 4.2rem);
+            font-weight: 800;
+            text-align: center;
+            word-break: break-word;
+            color: #fbead1;
+            text-shadow: 0 4px 0 #392e22, 0 8px 20px black;
+            line-height: 1.15;
+            letter-spacing: 1px;
+            padding: 0.2rem 0.5rem;
+            max-width: 100%;
+            transition: font-size 0.2s;
+        }
+
+        .word-display.small-word {
+            font-size: clamp(1.6rem, 7vw, 2.8rem);
+        }
+
+        .hint-message {
+            margin-top: 0.8rem;
+            color: #b9a68c;
+            font-size: clamp(0.8rem, 3vw, 1rem);
+            font-style: italic;
+            background: #00000030;
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+            text-align: center;
+            max-width: 95%;
+        }
+
+        /* ---------- TILT INDICATOR ---------- */
+        .tilt-indicator {
+            position: absolute;
+            bottom: 0.6rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            color: #ffffff55;
+            font-size: 0.7rem;
+            transition: all 0.25s;
+            pointer-events: none;
+        }
+
+        .tilt-arrow {
+            font-size: 1.4rem;
+            transition: transform 0.25s;
+            filter: drop-shadow(0 2px 4px black);
+        }
+
+        .tilt-indicator.active {
+            color: #9fd9b0;
+            text-shadow: 0 0 10px #53b57a;
+        }
+
+        .tilt-indicator.active .tilt-arrow {
+            transform: translateY(4px) scale(1.15);
+        }
+
+        /* ---------- BOTTOM CONTROLS ---------- */
+        .bottom-controls {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 0.6rem;
+            align-items: stretch;
+        }
+
+        .big-btn {
+            flex: 1;
+            border: none;
+            border-radius: 1.4rem;
+            padding: 1.15rem 0.5rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.15rem;
+            transition: transform 0.1s, box-shadow 0.1s;
+            letter-spacing: 0.3px;
+            line-height: 1.2;
+        }
+
+        .big-btn .emoji {
+            font-size: 1.6rem;
+        }
+
+        .big-btn:active {
+            transform: translateY(4px);
+        }
+
+        .big-btn:disabled {
+            opacity: 0.35;
+            pointer-events: none;
+            filter: grayscale(0.6);
+        }
+
+        .btn-correct {
+            background: #3d8c6b;
+            color: #eafff2;
+            box-shadow: 0 6px 0 #1e4d39;
+        }
+
+        .btn-skip {
+            background: #4c3f5e;
+            color: #f2e3d0;
+            box-shadow: 0 6px 0 #2b2037;
+        }
+
+        .btn-new {
+            background: #b58b5b;
+            color: #1e1b2e;
+            box-shadow: 0 6px 0 #6e5337;
+        }
+
+        /* ---------- FEEDBACK TOAST ---------- */
+        .feedback-toast {
+            position: fixed;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: #1e1b2eee;
+            color: #f7e9d7;
+            padding: 1rem 2rem;
+            border-radius: 1.5rem;
+            font-size: 1.4rem;
+            font-weight: 800;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 2px solid #ffffff22;
+            box-shadow: 0 15px 40px -5px black;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .feedback-toast.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .feedback-toast.correct {
+            background: #2f5e48ee;
+            border-color: #9fd9b0;
+            color: #eafff2;
+        }
+
+        .feedback-toast.skip {
+            background: #5e4a2fee;
+            border-color: #d9a37e;
+            color: #fff2e0;
+        }
+
+        /* ---------- SENSOR STATUS ---------- */
+        .sensor-status {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #8a7a68;
+            margin-top: 0.3rem;
+            min-height: 1rem;
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+
+        .sensor-status.on {
+            color: #6fae85;
+        }
+
+        /* ---------- PERMISSION OVERLAY ---------- */
+        .permission-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 150;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .permission-overlay.open {
+            display: flex;
+        }
+
+        .permission-card {
+            background: #2a1f3a;
+            border-radius: 2rem;
+            padding: 1.8rem 1.5rem;
+            max-width: 340px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid #ffffff1a;
+            box-shadow: 0 25px 50px -12px black;
+        }
+
+        .permission-card .icon {
+            font-size: 3.5rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .permission-card h3 {
+            color: #f7e9d7;
+            margin-bottom: 0.6rem;
+            font-size: 1.25rem;
+        }
+
+        .permission-card p {
+            color: #b9a68c;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            margin-bottom: 1.3rem;
+        }
+
+        .permission-actions {
+            display: flex;
+            gap: 0.6rem;
+            flex-direction: column;
+        }
+
+        .perm-btn {
+            border: none;
+            border-radius: 1rem;
+            padding: 0.95rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .perm-btn:active {
+            transform: scale(0.96);
+        }
+
+        .perm-btn.allow {
+            background: #3d8c6b;
+            color: #eafff2;
+            box-shadow: 0 5px 0 #1e4d39;
+        }
+
+        .perm-btn.deny {
+            background: #4c3f5e;
+            color: #d9c5b0;
+            box-shadow: 0 5px 0 #2b2037;
+        }
+
+        @media (max-height: 700px) {
+            .word-display {
+                font-size: clamp(1.8rem, 9vw, 3.2rem);
+            }
+            .big-btn {
+                padding: 0.9rem 0.4rem;
+                font-size: 0.95rem;
+            }
+            .big-btn .emoji {
+                font-size: 1.35rem;
+            }
+            .card-area {
+                padding: 0.6rem;
+            }
+        }
+
+        @media (max-height: 560px) {
+            .top-bar {
+                margin-bottom: 0.3rem;
+            }
+            .hint-message {
+                display: none;
+            }
+            .tilt-indicator {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============ TOP BAR ============ -->
+    <div class="top-bar">
+        <div class="score-pill">
+            <span>✅</span>
+            <span class="badge" id="correctCount">0</span>
+        </div>
+
+        <div class="timer-box">
+            <div class="timer-display" id="timerDisplay">60</div>
+            <button class="timer-btn" id="timerToggleBtn" title="Start/Pause timer">▶</button>
+            <button class="timer-btn settings" id="timerSettingsBtn" title="Timer settings">⚙</button>
+        </div>
+
+        <div class="score-pill">
+            <span>⏭️</span>
+            <span class="badge skip-badge" id="skipCount">0</span>
+        </div>
+    </div>
+
+    <!-- ============ WORD CARD ============ -->
+    <div class="card-area" id="cardArea">
+        <div class="word-display" id="wordDisplay">READY?</div>
+        <div class="hint-message" id="hintMessage">Tap "New Word" to start the game</div>
+
+        <div class="tilt-indicator" id="tiltIndicator">
+            <span class="tilt-arrow">⬇️</span>
+            <span>Tilt phone down</span>
+        </div>
+    </div>
+
+    <!-- ============ BOTTOM CONTROLS ============ -->
+    <div class="bottom-controls">
+        <button class="big-btn btn-correct" id="correctBtn" disabled>
+            <span class="emoji">✅</span>
+            <span>Correct</span>
+        </button>
+        <button class="big-btn btn-skip" id="skipBtn" disabled>
+            <span class="emoji">⏭️</span>
+            <span>Skip</span>
+        </button>
+        <button class="big-btn btn-new" id="newWordBtn">
+            <span class="emoji">🔄</span>
+            <span>New Word</span>
+        </button>
+    </div>
+
+    <div class="sensor-status" id="sensorStatus" title="Tap to toggle tilt detection">
+        📱 Tilt detection: off (tap to enable)
+    </div>
+
+    <!-- ============ TIMER SETTINGS PANEL ============ -->
+    <div class="timer-panel" id="timerPanel">
+        <div class="timer-panel-card">
+            <h2>⏱️ Timer Settings</h2>
+
+            <div class="time-options" id="timeOptions">
+                <button class="time-option" data-time="30">30s</button>
+                <button class="time-option selected" data-time="60">60s</button>
+                <button class="time-option" data-time="90">90s</button>
+                <button class="time-option" data-time="120">2m</button>
+                <button class="time-option" data-time="180">3m</button>
+                <button class="time-option" data-time="0">Off</button>
+            </div>
+
+            <div class="custom-time-row">
+                <label for="customTimeInput">Custom (sec):</label>
+                <input type="number" id="customTimeInput" min="5" max="600" value="60" inputmode="numeric">
+            </div>
+
+            <button class="panel-confirm-btn" id="panelConfirmBtn">Save</button>
+        </div>
+    </div>
+
+    <!-- ============ PERMISSION OVERLAY ============ -->
+    <div class="permission-overlay" id="permissionOverlay">
+        <div class="permission-card">
+            <div class="icon">📱</div>
+            <h3>Enable Tilt Detection</h3>
+            <p>
+                Tilt your phone <strong>downward</strong> (screen facing the floor) to
+                automatically get the next word. This makes the game hands-free!
+            </p>
+            <div class="permission-actions">
+                <button class="perm-btn allow" id="allowMotionBtn">Enable Tilt</button>
+                <button class="perm-btn deny" id="denyMotionBtn">Not Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ FEEDBACK TOAST ============ -->
+    <div class="feedback-toast" id="feedbackToast"></div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ============================================================
+        //  WORD BANK
+        // ============================================================
+        const WORD_BANK = [
+            "ELEPHANT", "PIZZA", "GUITAR", "BICYCLE", "SUNFLOWER",
+            "DRAGON", "CINEMA", "POPCORN", "SUNRISE", "BUTTERFLY",
+            "CROCODILE", "CHOCOLATE", "FIREWORKS", "SNOWMAN", "LIBRARY",
+            "PENGUIN", "SCISSORS", "MOUNTAIN", "HOSPITAL", "RAINBOW",
+            "ASTRONAUT", "BALLET", "VOLCANO", "DIAMOND", "PIRATE",
+            "SKATEBOARD", "UMBRELLA", "TOOTHBRUSH", "JOURNALIST", "SPIDERMAN",
+            "DETECTIVE", "CAMPFIRE", "WATERFALL", "PUMPKIN", "ROBOT",
+            "MERMAID", "SPACESHIP", "CARNIVAL", "SANDCASTLE", "TREASURE",
+            "TELESCOPE", "PARACHUTE", "HEDGEHOG", "STRAWBERRY", "LIGHTHOUSE",
+            "BASKETBALL", "JELLYFISH", "SWORD", "BALLOON", "SKELETON"
+        ];
+
+        // ============================================================
+        //  GAME STATE
+        // ============================================================
+        let currentWord = "";
+        let lastWord = "";
+        let correctCount = 0;
+        let skipCount = 0;
+        let isGameActive = false;
+
+        // Timer state
+        let timerSeconds = 60;
+        let timerRemaining = 60;
+        let timerRunning = false;
+        let timerInterval = null;
+
+        // Motion state
+        let motionEnabled = false;
+        let motionListenerAttached = false;
+        let tiltTriggered = false;
+        let lastTiltTime = 0;
+
+        // ============================================================
+        //  DOM
+        // ============================================================
+        const wordDisplay      = document.getElementById('wordDisplay');
+        const hintMessage      = document.getElementById('hintMessage');
+        const cardArea         = document.getElementById('cardArea');
+        const correctCountEl   = document.getElementById('correctCount');
+        const skipCountEl      = document.getElementById('skipCount');
+        const correctBtn       = document.getElementById('correctBtn');
+        const skipBtn          = document.getElementById('skipBtn');
+        const newWordBtn       = document.getElementById('newWordBtn');
+        const timerDisplay     = document.getElementById('timerDisplay');
+        const timerToggleBtn   = document.getElementById('timerToggleBtn');
+        const timerSettingsBtn = document.getElementById('timerSettingsBtn');
+        const timerPanel       = document.getElementById('timerPanel');
+        const timeOptions      = document.getElementById('timeOptions');
+        const customTimeInput  = document.getElementById('customTimeInput');
+        const panelConfirmBtn  = document.getElementById('panelConfirmBtn');
+        const feedbackToast    = document.getElementById('feedbackToast');
+        const sensorStatus     = document.getElementById('sensorStatus');
+        const tiltIndicator    = document.getElementById('tiltIndicator');
+        const permissionOverlay = document.getElementById('permissionOverlay');
+        const allowMotionBtn   = document.getElementById('allowMotionBtn');
+        const denyMotionBtn    = document.getElementById('denyMotionBtn');
+
+        // ============================================================
+        //  HELPERS
+        // ============================================================
+        function getRandomWord() {
+            let selected;
+            let attempts = 0;
+            do {
+                selected = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
+                attempts++;
+            } while (selected === lastWord && WORD_BANK.length > 1 && attempts < 50);
+            lastWord = selected;
+            return selected;
+        }
+
+        function updateScoreUI() {
+            correctCountEl.textContent = correctCount;
+            skipCountEl.textContent = skipCount;
+        }
+
+        function formatTime(sec) {
+            if (sec <= 0) return "0";
+            if (sec < 60) return String(sec);
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return m + ":" + String(s).padStart(2, '0');
+        }
+
+        function updateTimerUI() {
+            if (timerSeconds === 0) {
+                timerDisplay.textContent = "∞";
+                timerDisplay.classList.remove('warning', 'danger');
+                return;
+            }
+            timerDisplay.textContent = formatTime(timerRemaining);
+            timerDisplay.classList.remove('warning', 'danger');
+            if (timerRunning && timerRemaining <= 10 && timerRemaining > 5) {
+                timerDisplay.classList.add('warning');
+            } else if (timerRunning && timerRemaining <= 5) {
+                timerDisplay.classList.add('danger');
+            }
+        }
+
+        function showToast(text, type) {
+            feedbackToast.textContent = text;
+            feedbackToast.className = 'feedback-toast show ' + (type || '');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => {
+                feedbackToast.classList.remove('show');
+            }, 900);
+        }
+
+        function adjustWordStyle(word) {
+            wordDisplay.classList.remove('small-word');
+            if (word.length > 10) {
+                wordDisplay.classList.add('small-word');
+            }
+            if (word.length > 14) {
+                wordDisplay.style.fontSize = 'clamp(1.3rem, 6vw, 2.2rem)';
+            } else if (word.length > 10) {
+                wordDisplay.style.fontSize = 'clamp(1.5rem, 7vw, 2.6rem)';
+            } else {
+                wordDisplay.style.fontSize = '';
+            }
+        }
+
+        // ============================================================
+        //  TIMER LOGIC
+        // ============================================================
+        function startTimer() {
+            if (timerSeconds === 0) return;
+            if (timerRunning) return;
+            if (timerRemaining <= 0) timerRemaining = timerSeconds;
+            timerRunning = true;
+            timerToggleBtn.textContent = '⏸';
+            timerToggleBtn.classList.add('stop');
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timerRemaining--;
+                if (timerRemaining <= 0) {
+                    timerRemaining = 0;
+                    stopTimer();
+                    showToast("⏰ TIME'S UP!", 'skip');
+                    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                }
+                updateTimerUI();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timerRunning = false;
+            timerToggleBtn.textContent = '▶';
+            timerToggleBtn.classList.remove('stop');
+            updateTimerUI();
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timerRemaining = timerSeconds > 0 ? timerSeconds : 0;
+            updateTimerUI();
+        }
+
+        function setTimerDuration(sec) {
+            timerSeconds = sec;
+            timerRemaining = sec;
+            stopTimer();
+            updateTimerUI();
+            if (sec === 0) {
+                timerDisplay.textContent = "∞";
+                timerDisplay.classList.remove('warning', 'danger');
+            }
+        }
+
+        // ============================================================
+        //  DRAW NEW WORD
+        // ============================================================
+        function drawNewWord() {
+            const newWord = getRandomWord();
+            currentWord = newWord;
+            isGameActive = true;
+
+            wordDisplay.textContent = currentWord;
+            adjustWordStyle(currentWord);
+            hintMessage.textContent = 'Act it out! No speaking!';
+
+            correctBtn.disabled = false;
+            skipBtn.disabled = false;
+
+            cardArea.style.background = '#221c2cee';
+
+            if (timerSeconds > 0) {
+                resetTimer();
+                startTimer();
+            }
+
+            tiltTriggered = false;
+        }
+
+        // ============================================================
+        //  CORRECT / SKIP
+        // ============================================================
+        function handleCorrect(fromTilt) {
+            if (!isGameActive || !currentWord) {
+                if (!fromTilt) showToast('🤔 Draw a word first!', 'skip');
+                return;
+            }
+            correctCount++;
+            updateScoreUI();
+            showToast('✅ Correct!', 'correct');
+
+            cardArea.classList.add('tilt-correct');
+            setTimeout(() => cardArea.classList.remove('tilt-correct'), 250);
+
+            if (navigator.vibrate) navigator.vibrate(60);
+
+            stopTimer();
+            setTimeout(() => drawNewWord(), 350);
+        }
+
+        function handleSkip(fromTilt) {
+            if (!isGameActive || !currentWord) {
+                if (!fromTilt) showToast('🤔 Draw a word first!', 'skip');
+                return;
+            }
+            skipCount++;
+            updateScoreUI();
+            showToast('⏭️ Skipped', 'skip');
+
+            cardArea.classList.add('tilt-skip');
+            setTimeout(() => cardArea.classList.remove('tilt-skip'), 250);
+
+            if (navigator.vibrate) navigator.vibrate(40);
+
+            stopTimer();
+            setTimeout(() => drawNewWord(), 350);
+        }
+
+        // ============================================================
+        //  MOTION / TILT DETECTION
+        // ============================================================
+        const TILT_DEBOUNCE_MS = 1200;
+
+        function handleDeviceOrientation(e) {
+            if (!motionEnabled) return;
+            if (e.beta === null || e.beta === undefined) return;
+
+            const beta = e.beta;   // -180 to 180. Phone upright ≈ 90. Flat on table ≈ 0. Screen facing floor ≈ -90
+            const gamma = e.gamma || 0;
+
+            // Detect strong downward tilt (screen facing floor)
+            const isTiltedDown = (beta < -50 && beta > -150) || (beta > 130 && beta < 180);
+
+            // Indicator
+            if (isTiltedDown && isGameActive) {
+                tiltIndicator.classList.add('active');
+            } else {
+                tiltIndicator.classList.remove('active');
+            }
+
+            const now = Date.now();
+            if (isTiltedDown && isGameActive && !tiltTriggered &&
+                (now - lastTiltTime) > TILT_DEBOUNCE_MS) {
+
+                tiltTriggered = true;
+                lastTiltTime = now;
+
+                // Tilt down = correct guess → next word
+                handleCorrect(true);
+
+                if (navigator.vibrate) navigator.vibrate([80, 50, 80]);
+
+                setTimeout(() => { tiltTriggered = false; }, TILT_DEBOUNCE_MS);
+            }
+        }
+
+        function attachMotionListener() {
+            if (motionListenerAttached) return;
+            window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+            motionListenerAttached = true;
+            motionEnabled = true;
+
+            sensorStatus.textContent = '📱 Tilt detection: ON ✅ (tap to disable)';
+            sensorStatus.classList.add('on');
+            tiltIndicator.style.display = 'flex';
+            permissionOverlay.classList.remove('open');
+        }
+
+        function detachMotionListener() {
+            if (!motionListenerAttached) return;
+            window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+            motionListenerAttached = false;
+            motionEnabled = false;
+
+            sensorStatus.textContent = '📱 Tilt detection: off (tap to enable)';
+            sensorStatus.classList.remove('on');
+            tiltIndicator.style.display = 'none';
+        }
+
+        // Request permission (iOS 13+ needs user gesture)
+        function requestMotionPermission() {
+            // If browser doesn't support it, just enable directly (Android Chrome, Desktop)
+            if (typeof DeviceOrientationEvent !== 'undefined' &&
+                typeof DeviceOrientationEvent.requestPermission === 'function') {
+                // iOS 13+
+                DeviceOrientationEvent.requestPermission()
+                    .then(response => {
+                        if (response === 'granted') {
+                            attachMotionListener();
+                            showToast('📱 Tilt enabled!', 'correct');
+                        } else {
+                            showToast('❌ Permission denied', 'skip');
+                            permissionOverlay.classList.remove('open');
+                        }
+                    })
+                    .catch(() => {
+                        showToast('❌ Could not enable tilt', 'skip');
+                        permissionOverlay.classList.remove('open');
+                    });
+            } else {
+                // Android / Desktop — just attach
+                attachMotionListener();
+                showToast('📱 Tilt enabled!', 'correct');
+            }
+        }
+
+        // ============================================================
+        //  EVENT LISTENERS
+        // ============================================================
+
+        // New word
+        newWordBtn.addEventListener('click', drawNewWord);
+
+        // Correct / Skip buttons
+        correctBtn.addEventListener('click', () => handleCorrect(false));
+        skipBtn.addEventListener('click', () => handleSkip(false));
+
+        // Timer toggle
+        timerToggleBtn.addEventListener('click', () => {
+            if (timerSeconds === 0) {
+                showToast('⏱️ Timer is off', 'skip');
+                return;
+            }
+            if (timerRunning) {
+                stopTimer();
+            } else {
+                startTimer();
+            }
+        });
+
+        // Timer settings open
+        timerSettingsBtn.addEventListener('click', () => {
+            timerPanel.classList.add('open');
+            // Sync custom input + selected option
+            customTimeInput.value = timerSeconds > 0 ? timerSeconds : 60;
+            // Mark matching option
+            document.querySelectorAll('.time-option').forEach(btn => {
+                btn.classList.toggle('selected', Number(btn.dataset.time) === timerSeconds);
+            });
+        });
+
+        // Close panel on backdrop click
+        timerPanel.addEventListener('click', (e) => {
+            if (e.target === timerPanel) {
+                timerPanel.classList.remove('open');
+            }
+        });
+
+        // Time option buttons
+        timeOptions.addEventListener('click', (e) => {
+            const btn = e.target.closest('.time-option');
+            if (!btn) return;
+            const t = Number(btn.dataset.time);
+            document.querySelectorAll('.time-option').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            customTimeInput.value = t === 0 ? 60 : t;
+        });
+
+        // Save timer
+        panelConfirmBtn.addEventListener('click', () => {
+            let selected = document.querySelector('.time-option.selected');
+            let sec;
+            if (selected) {
+                sec = Number(selected.dataset.time);
+            } else {
+                sec = Number(customTimeInput.value) || 60;
+            }
+            // If custom input was changed, use that
+            const customVal = Number(customTimeInput.value);
+            if (customVal >= 5 && customVal <= 600 && !selected) {
+                sec = customVal;
+            }
+            // If user typed custom but a preset was selected, let preset win (unless "Off" chosen)
+            // Actually: if user edits custom input, we should deselect presets
+            setTimerDuration(sec);
+            timerPanel.classList.remove('open');
+            showToast(sec === 0 ? '⏱️ Timer off' : `⏱️ Timer: ${sec}s`, 'correct');
+        });
+
+        // Custom input: deselect presets when typing
+        customTimeInput.addEventListener('input', () => {
+            document.querySelectorAll('.time-option').forEach(b => b.classList.remove('selected'));
+        });
+
+        // Sensor status click → toggle tilt
+        sensorStatus.addEventListener('click', () => {
+            if (motionEnabled) {
+                detachMotionListener();
+                showToast('📱 Tilt disabled', 'skip');
+            } else {
+                // Show permission overlay (user gesture available)
+                permissionOverlay.classList.add('open');
+            }
+        });
+
+        // Permission overlay buttons
+        allowMotionBtn.addEventListener('click', () => {
+            requestMotionPermission();
+        });
+
+        denyMotionBtn.addEventListener('click', () => {
+            permissionOverlay.classList.remove('open');
+        });
+
+        // ============================================================
+        //  INITIAL SETUP
+        // ============================================================
+        function init() {
+            correctBtn.disabled = true;
+            skipBtn.disabled = true;
+            newWordBtn.disabled = false;
+            updateScoreUI();
+            setTimerDuration(60);
+            timerDisplay.textContent = '60';
+
+            // Auto-prompt motion permission on mobile (after first user interaction)
+            // We'll show overlay on first "New Word" click for mobile
+            let promptedOnce = false;
+            const originalNewWord = drawNewWord;
+            // We'll hook into newWord click via a one-time listener
+            newWordBtn.addEventListener('click', function promptOnFirst() {
+                if (!promptedOnce && !motionEnabled) {
+                    promptedOnce = true;
+                    // On iOS, need user gesture; on Android we can just enable
+                    if (typeof DeviceOrientationEvent !== 'undefined' &&
+                        typeof DeviceOrientationEvent.requestPermission === 'function') {
+                        // iOS — show overlay
+                        permissionOverlay.classList.add('open');
+                    } else {
+                        // Android / desktop — try attaching directly
+                        attachMotionListener();
+                    }
+                }
+                newWordBtn.removeEventListener('click', promptOnFirst);
+            });
+        }
+
+        // Keyboard shortcuts (desktop)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'c' || e.key === 'C') {
+                if (!correctBtn.disabled) { e.preventDefault(); handleCorrect(false); }
+            } else if (e.key === 's' || e.key === 'S') {
+                if (!skipBtn.disabled) { e.preventDefault(); handleSkip(false); }
+            } else if (e.key === 'n' || e.key === 'N') {
+                e.preventDefault(); drawNewWord();
+            }
+        });
+
+        init();
+    })();
+    </script>
+</body>
+</html>
